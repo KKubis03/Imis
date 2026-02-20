@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Imis.Data.Models;
+﻿namespace Imis.Data.Models;
 
 public partial class DoctorSchedule
 {

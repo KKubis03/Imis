@@ -1,94 +1,89 @@
-﻿using Imis.Data.Models.EditDtos;
+﻿using Imis.Data.Models;
+using Imis.Data.Models.Dtos;
+using Imis.Data.Models.EditDtos;
+using Imis.Data.Models.Helpers;
 using Imis.Data.Models.NewDtos;
 using Imis.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Imis.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class AppointmentDetailsController : Controller
+    [Authorize]
+    public class AppointmentDetailsController : ImisController
     {
         protected readonly AppointmentDetailsService _appointmentDetailsService;
+
         protected readonly AppointmentService _appointmentService;
-        public AppointmentDetailsController(AppointmentDetailsService appointmentDetailsService, AppointmentService appointmentService)
+
+        private readonly UserManager<IdentityUser> _userManager;
+
+
+        public AppointmentDetailsController(AppointmentDetailsService appointmentDetailsService, AppointmentService appointmentService, MyDbContext context, UserManager<IdentityUser> userManager) : base(context)
         {
             _appointmentDetailsService = appointmentDetailsService;
             _appointmentService = appointmentService;
+            _userManager = userManager;
         }
-        [HttpGet("{id}")]
-        public async Task<ActionResult> GetAppointmentDetailsById(int id)
-        {
-            try
-            {
-                var appointment = await _appointmentDetailsService.GetByIdAsync(id);
-                return Ok(appointment);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-        [HttpGet]
-        public async Task<ActionResult> GetAllAppointments([FromQuery] string? search)
-        {
-            var appointments = await _appointmentDetailsService.GetAllAsync(search);
-            return Ok(appointments);
-        }
+
         [HttpPost]
-        public async Task<ActionResult> CreateAppointment([FromBody] NewAppointmentDetailsDto newAppointmentDetailsDto)
+        [Authorize(Roles = "Admin, Doctor")]
+        public async Task<ActionResult<ApiResponse<AppointmentDetailsDto>>> CreateAppointmentDetails([FromBody] NewAppointmentDetailsDto newAppointmentDetailsDto)
         {
-            try
+            if (User.IsInRole("Doctor"))
             {
-                await _appointmentDetailsService.CreateAsync(newAppointmentDetailsDto);
-                await _appointmentService.UpdateAppointmentStatus(newAppointmentDetailsDto.AppointmentId, 8);
-                return Ok();
+                var currentIdentityUserId = _userManager.GetUserId(User);
+
+                bool isOwn = await _context.Appointments
+                    .AnyAsync(appointment => appointment.Id == newAppointmentDetailsDto.AppointmentId
+                    && appointment.Doctor.UserId == currentIdentityUserId
+                    && appointment.IsActive);
+
+                if (!isOwn)
+                {
+                    return StatusCode(403, new ApiResponse<AppointmentDetailsDto>
+                    {
+                        Success = false,
+                        Message = "Access denied: You can only add details to your own appointments."
+                    });
+                }
             }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+
+            var result = await _appointmentDetailsService.CreateAsync(newAppointmentDetailsDto);
+
+            return HandleResult(result);
         }
+
         [HttpPut("{id}")]
-        public async Task<ActionResult> UpdateAppointment(int id, [FromBody] EditAppointmentDetailsDto dto)
+        [Authorize(Roles = "Admin, Doctor")]
+        public async Task<ActionResult<ApiResponse<AppointmentDetailsDto>>> UpdateAppointmentDetails(int id, [FromBody] EditAppointmentDetailsDto editAppointmentDetailsDto)
         {
-            if (id != dto.Id)
+            if (User.IsInRole("Doctor"))
             {
-                return BadRequest("ID mismatch");
+                var currentIdentityUserId = _userManager.GetUserId(User);
+
+                bool isOwn = await _context.Appointments
+                    .AnyAsync(appointment => appointment.Id == editAppointmentDetailsDto.AppointmentId
+                    && appointment.Doctor.UserId == currentIdentityUserId
+                    && appointment.IsActive);
+
+                if (!isOwn)
+                {
+                    return StatusCode(403, new ApiResponse<AppointmentDetailsDto>
+                    {
+                        Success = false,
+                        Message = "Access denied: You can only update details to your own appointments."
+                    });
+                }
             }
-            try
-            {
-                var updatedAppointment = await _appointmentDetailsService.UpdateAsync(dto);
-                await _appointmentService.UpdateAppointmentStatus(dto.AppointmentId, 8);
-                return Ok(updatedAppointment);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-        [HttpDelete("{id}")]
-        public async Task<ActionResult> DeleteAppointment(int id)
-        {
-            var result = await _appointmentDetailsService.DeleteAsync(id);
-            if (result)
-            {
-                return NoContent();
-            }
-            return NotFound($"Appointment with id {id} not found");
-        }
-        [HttpGet("by-appointment/{appointmentId}")]
-        public async Task<ActionResult> GetDetailsByAppointmentId(int appointmentId)
-        {
-            try
-            {
-                var details = await _appointmentDetailsService.GetByAppointmentIdAsync(appointmentId);
-                return Ok(details);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
+
+            var result = await _appointmentDetailsService.UpdateAsync(editAppointmentDetailsDto);
+
+            return HandleResult(result);
         }
     }
 }

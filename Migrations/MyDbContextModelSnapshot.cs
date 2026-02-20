@@ -57,6 +57,9 @@ namespace Imis.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id")
                         .HasName("PK__Appointm__3214EC07A3431208");
 
@@ -71,40 +74,7 @@ namespace Imis.Migrations
                     b.ToTable("Appointments");
                 });
 
-            modelBuilder.Entity("Imis.Data.Models.AppointmentType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreationDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("DeleteDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("EditDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("AppointmentTypes");
-                });
-
-            modelBuilder.Entity("Imis.Data.Models.AppointmentsDetail", b =>
+            modelBuilder.Entity("Imis.Data.Models.AppointmentDetails", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -142,12 +112,13 @@ namespace Imis.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Appointm__3214EC07AEB1D5B0");
 
-                    b.HasIndex("AppointmentId");
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
 
-                    b.ToTable("Appointments_Details", (string)null);
+                    b.ToTable("Appointment_Details", (string)null);
                 });
 
-            modelBuilder.Entity("Imis.Data.Models.AppointmentsStatus", b =>
+            modelBuilder.Entity("Imis.Data.Models.AppointmentStatus", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -179,7 +150,40 @@ namespace Imis.Migrations
                     b.HasKey("Id")
                         .HasName("PK__Appointm__3214EC07A681EF93");
 
-                    b.ToTable("Appointments_Statuses", (string)null);
+                    b.ToTable("Appointment_Statuses", (string)null);
+                });
+
+            modelBuilder.Entity("Imis.Data.Models.AppointmentType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreationDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("EditDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppointmentTypes");
                 });
 
             modelBuilder.Entity("Imis.Data.Models.ClinicInfo", b =>
@@ -295,58 +299,13 @@ namespace Imis.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<decimal?>("Percentage")
+                    b.Property<decimal>("Percentage")
                         .HasColumnType("decimal(5, 2)");
 
                     b.HasKey("Id")
                         .HasName("PK__Discount__3214EC070C264F7C");
 
                     b.ToTable("Discounts");
-                });
-
-            modelBuilder.Entity("Imis.Data.Models.DocsTemplate", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreationDateTime")
-                        .HasColumnType("datetime");
-
-                    b.Property<DateTime?>("DeleteDateTime")
-                        .HasColumnType("datetime");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<DateTime?>("EditDateTime")
-                        .HasColumnType("datetime");
-
-                    b.Property<string>("FilePath")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("TemplateType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("Id")
-                        .HasName("PK__Docs_Tem__3214EC07343941E7");
-
-                    b.ToTable("Docs_Templates", (string)null);
                 });
 
             modelBuilder.Entity("Imis.Data.Models.Doctor", b =>
@@ -932,6 +891,58 @@ namespace Imis.Migrations
                     b.ToTable("Specializations");
                 });
 
+            modelBuilder.Entity("Imis.Data.Models.Template", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreationDateTime")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("EditDateTime")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("HtmlContent")
+                        .IsRequired()
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id")
+                        .HasName("PK__Docs_Tem__3214EC07343941E7");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Templates", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -1132,7 +1143,7 @@ namespace Imis.Migrations
 
             modelBuilder.Entity("Imis.Data.Models.Appointment", b =>
                 {
-                    b.HasOne("Imis.Data.Models.AppointmentsStatus", "AppointmentStatus")
+                    b.HasOne("Imis.Data.Models.AppointmentStatus", "AppointmentStatus")
                         .WithMany("Appointments")
                         .HasForeignKey("AppointmentStatusId")
                         .IsRequired()
@@ -1165,11 +1176,11 @@ namespace Imis.Migrations
                     b.Navigation("Patient");
                 });
 
-            modelBuilder.Entity("Imis.Data.Models.AppointmentsDetail", b =>
+            modelBuilder.Entity("Imis.Data.Models.AppointmentDetails", b =>
                 {
                     b.HasOne("Imis.Data.Models.Appointment", "Appointment")
-                        .WithMany("AppointmentsDetails")
-                        .HasForeignKey("AppointmentId")
+                        .WithOne("AppointmentDetails")
+                        .HasForeignKey("Imis.Data.Models.AppointmentDetails", "AppointmentId")
                         .IsRequired()
                         .HasConstraintName("FK__Appointme__Appoi__534D60F1");
 
@@ -1358,10 +1369,11 @@ namespace Imis.Migrations
 
             modelBuilder.Entity("Imis.Data.Models.Appointment", b =>
                 {
-                    b.Navigation("AppointmentsDetails");
+                    b.Navigation("AppointmentDetails")
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("Imis.Data.Models.AppointmentsStatus", b =>
+            modelBuilder.Entity("Imis.Data.Models.AppointmentStatus", b =>
                 {
                     b.Navigation("Appointments");
                 });

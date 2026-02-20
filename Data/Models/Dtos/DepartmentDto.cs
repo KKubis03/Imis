@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace Imis.Data.Models.Dtos
+﻿namespace Imis.Data.Models.Dtos
 {
     public class DepartmentDto
     {

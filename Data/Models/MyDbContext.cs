@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,15 +19,15 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
 
     public virtual DbSet<AppointmentType> AppointmentTypes { get; set; }
 
-    public virtual DbSet<AppointmentsDetail> AppointmentsDetails { get; set; }
+    public virtual DbSet<AppointmentDetails> AppointmentsDetails { get; set; }
 
-    public virtual DbSet<AppointmentsStatus> AppointmentsStatuses { get; set; }
+    public virtual DbSet<AppointmentStatus> AppointmentsStatuses { get; set; }
 
     public virtual DbSet<Department> Departments { get; set; }
 
     public virtual DbSet<Discount> Discounts { get; set; }
 
-    public virtual DbSet<DocsTemplate> DocsTemplates { get; set; }
+    public virtual DbSet<Template> Templates { get; set; }
 
     public virtual DbSet<Doctor> Doctors { get; set; }
 
@@ -46,8 +44,6 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
     public virtual DbSet<ClinicInfo> ClinicInfo { get; set; }
 
     public virtual DbSet<Patient> Patients { get; set; }
-
-    public virtual DbSet<Payment> Payments { get; set; }
 
     public virtual DbSet<PaymentMethod> PaymentsMethods { get; set; }
 
@@ -86,11 +82,11 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
                 .HasConstraintName("FK__Appointme__Patie__4D94879B");
         });
 
-        modelBuilder.Entity<AppointmentsDetail>(entity =>
+        modelBuilder.Entity<AppointmentDetails>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Appointm__3214EC07AEB1D5B0");
 
-            entity.ToTable("Appointments_Details");
+            entity.ToTable("Appointment_Details");
 
             entity.Property(e => e.CreationDateTime).HasColumnType("datetime");
             entity.Property(e => e.DeleteDateTime).HasColumnType("datetime");
@@ -99,17 +95,18 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.Recommendations).HasMaxLength(500);
 
-            entity.HasOne(d => d.Appointment).WithMany(p => p.AppointmentsDetails)
-                .HasForeignKey(d => d.AppointmentId)
+            entity.HasOne(d => d.Appointment)
+                .WithOne(p => p.AppointmentDetails)
+                .HasForeignKey<AppointmentDetails>(d => d.AppointmentId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Appointme__Appoi__534D60F1");
         });
 
-        modelBuilder.Entity<AppointmentsStatus>(entity =>
+        modelBuilder.Entity<AppointmentStatus>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Appointm__3214EC07A681EF93");
 
-            entity.ToTable("Appointments_Statuses");
+            entity.ToTable("Appointment_Statuses");
 
             entity.Property(e => e.CreationDateTime).HasColumnType("datetime");
             entity.Property(e => e.DeleteDateTime).HasColumnType("datetime");
@@ -140,19 +137,22 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
             entity.Property(e => e.Percentage).HasColumnType("decimal(5, 2)");
         });
 
-        modelBuilder.Entity<DocsTemplate>(entity =>
+        modelBuilder.Entity<Template>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Docs_Tem__3214EC07343941E7");
 
-            entity.ToTable("Docs_Templates");
+            entity.ToTable("Templates");
+
+            entity.HasIndex(e => e.Code)
+              .IsUnique();
 
             entity.Property(e => e.CreationDateTime).HasColumnType("datetime");
             entity.Property(e => e.DeleteDateTime).HasColumnType("datetime");
             entity.Property(e => e.Description).HasMaxLength(300);
             entity.Property(e => e.EditDateTime).HasColumnType("datetime");
-            entity.Property(e => e.FilePath).HasMaxLength(300);
             entity.Property(e => e.Name).HasMaxLength(150);
-            entity.Property(e => e.TemplateType).HasMaxLength(50);
+            entity.Property(e => e.Code).HasMaxLength(50);
+            entity.Property(e => e.HtmlContent).HasMaxLength(-1); // -1 = MAX
         });
 
         modelBuilder.Entity<Doctor>(entity =>
@@ -267,22 +267,6 @@ public partial class MyDbContext : IdentityDbContext<IdentityUser>
                 .HasColumnName("PESEL");
             entity.Property(e => e.PhoneNumber).HasMaxLength(50);
             entity.Property(e => e.UserId).HasMaxLength(450);
-        });
-
-        modelBuilder.Entity<Payment>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK__Payments__3214EC07F43B1492");
-
-            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
-            entity.Property(e => e.CreationDateTime).HasColumnType("datetime");
-            entity.Property(e => e.DeleteDateTime).HasColumnType("datetime");
-            entity.Property(e => e.EditDateTime).HasColumnType("datetime");
-            entity.Property(e => e.PaymentDate).HasColumnType("datetime");
-
-            entity.HasOne(d => d.PaymentMethod).WithMany(p => p.Payments)
-                .HasForeignKey(d => d.PaymentMethodId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Payments__Paymen__778AC167");
         });
 
         modelBuilder.Entity<PaymentMethod>(entity =>

@@ -5,6 +5,8 @@ VisualStudioVersion = 17.13.35825.156
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Imis", "Imis.csproj", "{587D9E1D-0278-4117-8CFB-CAE39D4A54DA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ImisWPF", "..\..\Desktop\ImisWPF\ImisWPF.csproj", "{56CF4156-7693-FC29-C935-830DCEF5E9ED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{587D9E1D-0278-4117-8CFB-CAE39D4A54DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{587D9E1D-0278-4117-8CFB-CAE39D4A54DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{587D9E1D-0278-4117-8CFB-CAE39D4A54DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{56CF4156-7693-FC29-C935-830DCEF5E9ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56CF4156-7693-FC29-C935-830DCEF5E9ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56CF4156-7693-FC29-C935-830DCEF5E9ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56CF4156-7693-FC29-C935-830DCEF5E9ED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

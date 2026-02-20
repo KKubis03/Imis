@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-
-namespace Imis.Data.Models.SelectDtos
+﻿namespace Imis.Data.Models.SelectDtos
 {
     public class SelectDoctorDto
     {

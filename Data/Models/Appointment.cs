@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Imis.Data.Models;
+﻿namespace Imis.Data.Models;
 
 public partial class Appointment
 {
@@ -17,6 +14,8 @@ public partial class Appointment
 
     public int AppointmentTypeId { get; set; }
 
+    public decimal? UnitPrice { get; set; }
+
     public DateTime CreationDateTime { get; set; }
 
     public DateTime? EditDateTime { get; set; }
@@ -25,9 +24,9 @@ public partial class Appointment
 
     public bool IsActive { get; set; }
 
-    public virtual AppointmentsStatus AppointmentStatus { get; set; } = null!;
+    public virtual AppointmentStatus AppointmentStatus { get; set; } = null!;
 
-    public virtual ICollection<AppointmentsDetail> AppointmentsDetails { get; set; } = new List<AppointmentsDetail>();
+    public virtual AppointmentDetails AppointmentDetails { get; set; } = null!;
 
     public virtual Doctor Doctor { get; set; } = null!;
 

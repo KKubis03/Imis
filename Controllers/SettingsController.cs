@@ -1,77 +1,79 @@
-﻿using Imis.Data.Models.Dtos;
+﻿using Imis.Data.Models;
+using Imis.Data.Models.Dtos;
 using Imis.Data.Models.EditDtos;
+using Imis.Data.Models.Helpers;
 using Imis.Data.Models.NewDtos;
+using Imis.Data.Models.QueryParameters;
 using Imis.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Imis.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class SettingsController : Controller
+    
+
+    public class SettingsController : ImisController
     {
         protected readonly SettingService settingService;
-        public SettingsController(SettingService settingService)
+
+        public SettingsController(SettingService settingService, MyDbContext context) : base(context)
         {
             this.settingService = settingService;
         }
+
         [HttpGet]
-        public async Task<IActionResult> GetAllSettings([FromQuery] string? search)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<PagedResult<SettingDto>>>> GetAllSettings([FromQuery] PagedQueryParameters parametes)
         {
-            var settings = await settingService.GetAllAsync(search);
-            return Ok(settings);
+            var settings = await settingService.GetAllPagedAsync(parametes);
+
+            return HandleResult(settings);
         }
-        [HttpGet("get-value")]
-        public async Task<IActionResult> GetByKey(string key)
+
+        [HttpGet("value/{key}")]
+        public async Task<ActionResult<ApiResponse<string>>> GetByKey(string key)
         {
             var settings = await settingService.GetByKeyAsync(key);
-            return Ok(settings);
+
+            return HandleResult(settings);
         }
+
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetSettingById(int id)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<SettingDto>>> GetSettingById(int id)
         {
-            try
-            {
-                var setting = await settingService.GetByIdAsync(id);
-                return Ok(setting);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var setting = await settingService.GetByIdAsync(id);
+
+            return HandleResult(setting);
         }
+
         [HttpPost]
-        public async Task<IActionResult> CreateSetting([FromBody] NewSettingDto dto)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<SettingDto>>> CreateSetting([FromBody] NewSettingDto dto)
         {
             var setting = await settingService.CreateAsync(dto);
-            return Ok();
+
+            return HandleResult(setting);
         }
+
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSetting(int id, [FromBody] EditSettingDto dto)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<SettingDto>>> UpdateSetting(int id, [FromBody] EditSettingDto dto)
         {
-            if (id != dto.Id)
-            {
-                return BadRequest("ID mismatch");
-            }
-            try
-            {
-                var updatedSetting = await settingService.UpdateAsync(dto);
-                return Ok(updatedSetting);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var setting = await settingService.UpdateAsync(dto);
+
+            return HandleResult(setting);
         }
+
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteSetting(int id)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<object>>> DeleteSetting(int id)
         {
             var result = await settingService.DeleteAsync(id);
-            if (!result)
-            {
-                return NotFound($"Setting with id {id} not found or already inactive.");
-            }
-            return NoContent();
+
+            return HandleResult(result);
         }
     }
 }

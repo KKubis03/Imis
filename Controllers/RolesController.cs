@@ -1,67 +1,69 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Imis.Data.Models;
+using Imis.Data.Models.Helpers;
+using Imis.Data.Models.QueryParameters;
+using Imis.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Imis.Controllers
 {
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin")]
     [ApiController]
-    public class RolesController : ControllerBase
+    [Authorize(Roles = "Admin")]
+    public class RolesController : ImisController
     {
         private readonly RoleManager<IdentityRole> _roleManager;
+
         private readonly UserManager<IdentityUser> _userManager;
 
-        public RolesController(RoleManager<IdentityRole> roleManager, UserManager<IdentityUser> userManager)
+        protected readonly RoleService _roleService;
+
+        public RolesController(RoleManager<IdentityRole> roleManager, UserManager<IdentityUser> userManager, RoleService roleService, MyDbContext context) : base(context)
         {
             _roleManager = roleManager;
             _userManager = userManager;
+            _roleService = roleService;
+        }
+
+        [HttpGet("list")]
+        public async Task<ActionResult<ApiResponse<List<SelectRoleDto>>>> GetRolesList()
+        {
+            var roles = await _roleService.GetRolesListAsync();
+
+            return HandleResult(roles);
         }
 
         [HttpGet]
-        public IActionResult GetRoles()
+        public async Task<ActionResult<ApiResponse<PagedResult<IdentityRole>>>> GetRoles([FromQuery] PagedQueryParameters query)
         {
-            var roles = _roleManager.Roles.ToList();
-            return Ok(roles);
+            var roles = await _roleService.GetRolesAsync(query);
+
+            return HandleResult(roles);
         }
 
         [HttpPost("create")]
-        public async Task<IActionResult> CreateRole([FromBody] string roleName)
+        public async Task<ActionResult<ApiResponse<object>>> CreateRole([FromQuery] string roleName)
         {
-            if (string.IsNullOrEmpty(roleName)) return BadRequest("Nazwa roli nie może być pusta");
+            var result = await _roleService.CreateRoleAsync(roleName);
 
-            var roleExist = await _roleManager.RoleExistsAsync(roleName);
-            if (!roleExist)
-            {
-                var result = await _roleManager.CreateAsync(new IdentityRole(roleName));
-                if (result.Succeeded) return Ok($"Rola {roleName} została utworzona");
-                return BadRequest(result.Errors);
-            }
-            return Conflict("Rola już istnieje");
+            return HandleResult(result);
         }
 
         [HttpPost("add-to-role")]
-        public async Task<IActionResult> AddToRole(string email, string roleName)
+        public async Task<ActionResult<ApiResponse<object>>> AddToRole(string email, string roleName)
         {
-            var user = await _userManager.FindByEmailAsync(email);
-            if (user == null) return NotFound("Nie znaleziono użytkownika");
+            var result = await _roleService.AddToRoleAsync(email, roleName);
 
-            var result = await _userManager.AddToRoleAsync(user, roleName);
-            if (result.Succeeded) return Ok($"Użytkownik {email} ma teraz rolę {roleName}");
-
-            return BadRequest(result.Errors);
+            return HandleResult(result);
         }
 
         [HttpPost("remove-from-role")]
-        public async Task<IActionResult> RemoveFromRole(string email, string roleName)
+        public async Task<ActionResult<ApiResponse<object>>> RemoveFromRole(string email, string roleName)
         {
-            var user = await _userManager.FindByEmailAsync(email);
-            if (user == null) return NotFound("Nie znaleziono użytkownika");
+            var result = await _roleService.RemoveFromRoleAsync(email, roleName);
 
-            var result = await _userManager.RemoveFromRoleAsync(user, roleName);
-            if (result.Succeeded) return Ok($"Rola {roleName} została odebrana użytkownikowi {email}");
-
-            return BadRequest(result.Errors);
+            return HandleResult(result);
         }
     }
 }

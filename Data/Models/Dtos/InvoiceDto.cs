@@ -1,5 +1,3 @@
-using Imis.Data.Models.NewDtos;
-
 namespace Imis.Data.Models.Dtos
 {
     public class InvoiceDto

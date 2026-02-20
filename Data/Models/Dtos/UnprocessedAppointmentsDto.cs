@@ -3,6 +3,6 @@
     public class UnprocessedAppointmentsDto
     {
         public int NumberOfUnprocessedAppointments { get; set; }
-        public List<AppointmentDto>? UnprocessedAppointments { get; set; } = new List<AppointmentDto>();
+        public List<UnprocessedAppointmentDto>? UnprocessedAppointments { get; set; } = new List<UnprocessedAppointmentDto>();
     }
 }

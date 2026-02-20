@@ -1,83 +1,102 @@
-﻿using Imis.Data.Models.DTOs;
+﻿using Imis.Data.Models;
+using Imis.Data.Models.DTOs;
 using Imis.Data.Models.EditDtos;
+using Imis.Data.Models.Helpers;
 using Imis.Data.Models.NewDtos;
+using Imis.Data.Models.QueryParameters;
 using Imis.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Imis.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class PatientsController : ControllerBase
+    public class PatientsController : ImisController
     {
         protected readonly PatientService _patientService;
 
-        public PatientsController(PatientService patientService)
+        private readonly UserManager<IdentityUser> _userManager;
+
+        public PatientsController(PatientService patientService, MyDbContext context, UserManager<IdentityUser> userManager) : base(context)
         {
             _patientService = patientService;
+            _userManager = userManager;
         }
-        [HttpGet("select-list")]
-        public async Task<ActionResult> GetPatientsList()
+
+        [HttpGet("lookup")]
+        [Authorize(Roles = "Admin, Receptionist")]
+        public async Task<ActionResult<ApiResponse<List<LookupDto>>>> GetPatientsList()
         {
-            var patients = await _patientService.GetPatientsList();
-            return Ok(patients);
+            var patients = await _patientService.GetLookupAsync();
+
+            return HandleResult(patients);
         }
-        // GET: api/Patients
+
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<PatientDto>>> GetPatients([FromQuery] string? search)
+        [Authorize(Roles = "Admin, Manager, Receptionist")]
+        public async Task<ActionResult<ApiResponse<PagedResult<PatientDto>>>> GetAll([FromQuery] PatientQueryParameters parameters)
         {
-            var patientsDto = await _patientService.GetAllAsync(search);
-            return Ok(patientsDto);
+            var patients = await _patientService.GetAllPagedAsync(parameters);
+
+            return HandleResult(patients);
         }
-        // GET: api/Patients/5
+
         [HttpGet("{id}")]
-        public async Task<ActionResult<PatientDto>> GetPatient(int id)
+        [Authorize(Roles = "Admin, Receptionist, Patient, Doctor")]
+        public async Task<ActionResult<ApiResponse<PatientDto>>> GetPatient(int id)
         {
-            try
-            {
-                var patientDto = await _patientService.GetByIdAsync(id);
-                return Ok(patientDto);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var patient = await _patientService.GetByIdAsync(id);
+
+            return HandleResult(patient);
         }
-        // PUT: api/Patients/5
+
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdatePatient(int id, EditPatientDto patientDto)
+        [Authorize(Roles = "Admin, Patient")]
+        public async Task<ActionResult<ApiResponse<PatientDto>>> UpdatePatient(int id, EditPatientDto patientDto)
         {
-            if (id != patientDto.Id)
+            var currentIdentityUserId = _userManager.GetUserId(User);
+
+            if (User.IsInRole("Patient"))
             {
-                return BadRequest("ID mismatch");
+
+                bool isOwn = patientDto.Id == await _context.Patients
+                    .Where(patient => patient.UserId == currentIdentityUserId)
+                    .Select(patient => patient.Id)
+                    .FirstOrDefaultAsync();
+
+                if (!isOwn)
+                {
+                    return StatusCode(403, new ApiResponse<object>
+                    {
+                        Success = false,
+                        Message = "Access denied: You can only update your own data."
+                    });
+                }
             }
-            try
-            {
-                await _patientService.UpdateAsync(patientDto);
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
+
+            var updatedPatient = await _patientService.UpdateAsync(patientDto);
+
+            return HandleResult(updatedPatient);
         }
-        // POST: api/Patients
+
         [HttpPost]
-        public async Task<ActionResult<PatientDto>> CreatePatient(NewPatientDto newPatientDto)
+        public async Task<ActionResult<ApiResponse<PatientDto>>> CreatePatient(NewPatientDto newPatientDto)
         {
-            var createdPatientDto = await _patientService.CreateAsync(newPatientDto);
-            return Ok();
+            var createdPatient = await _patientService.CreateAsync(newPatientDto);
+
+            return HandleResult(createdPatient);
         }
-        // DELETE: api/Patients/5
+
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeletePatient(int id)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<object>>> DeletePatient(int id)
         {
             var result = await _patientService.DeleteAsync(id);
-            if (!result)
-            {
-                return NotFound($"Patient with id {id} not found");
-            }
-            return NoContent();
+
+            return HandleResult(result);
         }
     }
 }

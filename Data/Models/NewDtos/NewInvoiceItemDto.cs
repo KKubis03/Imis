@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace Imis.Data.Models.NewDtos
+﻿namespace Imis.Data.Models.NewDtos
 {
     public class NewInvoiceItemDto
     {

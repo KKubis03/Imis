@@ -2,78 +2,164 @@
 {
     using Imis.Data.Models;
     using Imis.Data.Models.Dtos;
-    using Imis.Data.Models.EditDtos;
+    using Imis.Data.Models.Helpers;
     using Imis.Data.Models.NewDtos;
+    using Imis.Data.Models.QueryParameters;
     using Microsoft.EntityFrameworkCore;
 
-    public class DiscountService : BaseService<Discount, DiscountDto, NewDiscountDto, DiscountDto>
+    public class DiscountService : 
+        BaseService<Discount, DiscountDto, DiscountDto, NewDiscountDto, DiscountDto, PagedQueryParameters, LookupDto>
     {
         public DiscountService(MyDbContext dbContext) : base(dbContext)
         {
         }
 
-        public override async Task<DiscountDto?> GetByIdAsync(int id)
+        public override async Task<ServiceResult<DiscountDto>> GetByIdAsync(int id)
         {
-            var discount = await _context.Discounts
-                .FirstOrDefaultAsync(d => d.Id == id && d.IsActive);
-            return discount == null ? null : ToDto(discount);
-        }
-
-        public override async Task<IEnumerable<DiscountDto>> GetAllAsync(string? searchInput)
-        {
-            var query = _context.Discounts
-                .Where(p => p.IsActive);
-
-            if (!string.IsNullOrWhiteSpace(searchInput))
+            try
             {
-                var search = searchInput.ToLower();
-
-                query = query.Where(d =>
-                    d.Name.ToLower().Contains(searchInput));
+                var dto = await _context.Discounts
+                    .Where(discount => discount.Id == id && discount.IsActive)
+                    .Select(discount => new DiscountDto
+                    {
+                        Id = discount.Id,
+                        Name = discount.Name,
+                        Percentage = discount.Percentage
+                    })
+                    .FirstOrDefaultAsync();
+                if (dto == null)
+                {
+                    return ServiceResult<DiscountDto>
+                        .Failure("Discount not found.");
+                }
+                return ServiceResult<DiscountDto>
+                    .Ok(dto, "Discount retrieved successfullly.");
             }
-
-            var discounts = await query.ToListAsync();
-            return discounts.Select(ToDto);
-        }
-
-        public override async Task<DiscountDto> CreateAsync(NewDiscountDto dto)
-        {
-            var discount = new Discount
+            catch (Exception ex)
             {
-                Name = dto.Name,
-                Percentage = dto.Percentage,
-                CreationDateTime = DateTime.UtcNow,
-                IsActive = true
-            };
-            _context.Discounts.Add(discount);
-            await _context.SaveChangesAsync();
-            return ToDto(discount);
-        }
-
-        public override async Task<DiscountDto> UpdateAsync(DiscountDto dto)
-        {
-            return dto;
-        }
-
-        public override async Task<bool> DeleteAsync(int id)
-        {
-            var discount = await _context.Discounts.FindAsync(id);
-            if (discount == null || !discount.IsActive)
-            {
-                return false;
+                return ServiceResult<DiscountDto>
+                    .Failure("An error occurred while retrieving the discount.");
             }
-            discount.IsActive = false;
-            discount.EditDateTime = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
-            return true;
         }
 
-        private static DiscountDto ToDto(Discount discount) =>
-            new()
+        public override async Task<ServiceResult<PagedResult<DiscountDto>>> GetAllPagedAsync(PagedQueryParameters parameters)
+        {
+            try
             {
-                Id = discount.Id,
-                Name = discount.Name,
-                Percentage = discount.Percentage
-            };
+                var query = _context.Discounts
+                    .Where(discount => discount.IsActive);
+
+                if (!string.IsNullOrWhiteSpace(parameters.Search))
+                {
+                    var search = parameters.Search.Trim();
+                    query = query.Where(discount => discount.Name.Contains(search));
+                }
+
+                var totalCount = await query.CountAsync();
+
+                if (!string.IsNullOrWhiteSpace(parameters.SortBy))
+                {
+                    bool isDesc = parameters.SortOrder?.ToLower() == "desc";
+
+                    query = parameters.SortBy.ToLower() switch
+                    {
+                        "name" => isDesc ? query.OrderByDescending(discount => discount.Name) : query.OrderBy(discount => discount.Name),
+                        "percentage" => isDesc ? query.OrderByDescending(discount => discount.Percentage) : query.OrderBy(discount => discount.Percentage),
+                        _ => query.OrderBy(discount => discount.Id)
+                    };
+                }
+                else
+                {
+                    query = query.OrderBy(discount => discount.CreationDateTime);
+                }
+
+                var items = await query
+                    .Skip((parameters.PageNr - 1) * parameters.PageSize)
+                    .Take(parameters.PageSize)
+                    .Select(discount => new DiscountDto
+                    {
+                        Id = discount.Id,
+                        Name = discount.Name,
+                        Percentage = discount.Percentage
+                    })
+                    .ToListAsync();
+
+                var pagedResult = new PagedResult<DiscountDto>(items, totalCount, parameters.PageNr, parameters.PageSize);
+
+                return ServiceResult<PagedResult<DiscountDto>>
+                    .Ok(pagedResult, "Discounts retrieved successfully.");
+            }
+            catch (Exception)
+            {
+                return ServiceResult<PagedResult<DiscountDto>>
+                    .Failure("An error occurred while retrieving the discounts.");
+            }
+        }
+
+        public override async Task<ServiceResult<DiscountDto>> CreateAsync(NewDiscountDto newDiscountDto)
+        {
+            try
+            {
+                var discount = new Discount
+                {
+                    Name = newDiscountDto.Name,
+                    Percentage = newDiscountDto.Percentage,
+                    CreationDateTime = DateTime.UtcNow,
+                    IsActive = true
+                };
+
+                _context.Discounts.Add(discount);
+                await _context.SaveChangesAsync();
+
+                var resultDto = new DiscountDto
+                {
+                    Id = discount.Id,
+                    Name = discount.Name,
+                    Percentage = discount.Percentage
+                };
+
+                return ServiceResult<DiscountDto>
+                    .Ok(resultDto, "Discount created successfully.");
+            }
+            catch (Exception)
+            {
+                return ServiceResult<DiscountDto>
+                    .Failure("An error occurred while creating the discount.");
+            }
+        }
+
+        public override async Task<ServiceResult<DiscountDto>> UpdateAsync(DiscountDto editDiscountDto)
+        {
+            return ServiceResult<DiscountDto>
+                .Failure("Updating discounts is not supported. Please create a new discount instead.");
+        }
+
+        public override async Task<ServiceResult> DeleteAsync(int id)
+        {
+            try
+            {
+                var discount = await _context.Discounts
+                    .FirstOrDefaultAsync(discount => discount.Id == id && discount.IsActive);
+
+                if (discount == null)
+                {
+                    return ServiceResult
+                        .Failure("Discount not found.");
+                }
+
+                discount.IsActive = false;
+                discount.EditDateTime = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                return ServiceResult
+                    .Ok("Discount deleted successfully.");
+            }
+            catch (Exception)
+            {
+                return ServiceResult
+                    .Failure("An error occurred while deleting the discount.");
+            }
+        }
     }
 }

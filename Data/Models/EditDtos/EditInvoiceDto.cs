@@ -6,5 +6,6 @@
         public DateOnly IssueDate { get; set; }
         public DateOnly DueDate { get; set; }
         public int PaymentMethodId { get; set; }
+        public int DiscountId { get; set; }
     }
 }

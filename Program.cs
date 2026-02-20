@@ -1,10 +1,11 @@
 
 using System.Globalization;
-using System.Text;
-using Imis.Data;
 using Imis.Data.Models;
+using Imis.Data.Models.Helpers;
 using Imis.Services;
+using Imis.Workers;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -49,10 +50,54 @@ namespace Imis
             builder.Services.AddScoped<InvoiceStatusService>();
             builder.Services.AddScoped<InvoiceService>();
             builder.Services.AddScoped<UserService>();
+            builder.Services.AddScoped<ManagerService>();
+            builder.Services.AddScoped<TemplateService>();
+            builder.Services.AddScoped<RoleService>();
 
+            // Workers
+            builder.Services.AddHostedService<ExpiredAppointmentStatusWorker>();
+
+            // Controllers
             builder.Services.AddControllers();
+
+            builder.Services.AddControllers()
+                .ConfigureApiBehaviorOptions(options =>
+                {
+                    options.InvalidModelStateResponseFactory = context =>
+                    {
+                        var errorMsg = string.Join(" | ", context.ModelState.Values
+                            .SelectMany(x => x.Errors)
+                            .Select(x => x.ErrorMessage));
+
+                        var response = new ApiResponse<object>
+                        {
+                            Success = false,
+                            Message = $"Validation Error: {errorMsg}",
+                            Data = null
+                        };
+
+                        return new BadRequestObjectResult(response);
+                    };
+                });
+
+            builder.Services.AddRouting(options =>
+            {
+                options.LowercaseUrls = true;
+                options.LowercaseQueryStrings = true;
+            });
+
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
+
+
+    //        // TEST DO USUNIECIA
+    //        builder.Services.Configure<Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions>(
+    //IdentityConstants.BearerScheme,
+    //options =>
+    //{
+    //    // Ustawiamy wygaœniêcie na 30 sekund do celów testowych
+    //    options.BearerTokenExpiration = TimeSpan.FromSeconds(30);
+    //});
 
             var devUrl = builder.Configuration["FrontendSettings:DevUrl"];
             var previewUrl = builder.Configuration["FrontendSettings:PreviewUrl"];
@@ -85,7 +130,7 @@ namespace Imis
                     Scheme = "bearer",
                     BearerFormat = "JWT",
                     In = ParameterLocation.Header,
-                    Description = "Wpisz 'Bearer {token}' aby uwierzytelniæ"
+                    Description = "Enter bearer token to authorize"
                 });
                 c.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
@@ -116,7 +161,7 @@ namespace Imis
             app.UseAuthorization();
 
             app.MapControllers();
-            app.MapIdentityApi<IdentityUser>();
+            app.MapGroup("/api").MapIdentityApi<IdentityUser>();
 
             app.Run();
         }
